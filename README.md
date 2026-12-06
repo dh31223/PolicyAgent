@@ -17,7 +17,7 @@
 | Phase 2 · 索引与检索 | 🟡 精确 / BM25 / RRF / 编排完成；稠密向量已入库 5090 条，search 待实现 |
 | Phase 2.5 · 评测 | ✅ 60 条评测集 + 检索消融 + 端到端 |
 | Phase 3 · Agent 循环 | ✅ LangGraph 工作流 + 手写 ReAct 内核，74 个测试 |
-| Phase 4 · 服务与前端 | ⏳ |
+| Phase 4 · 服务与前端 | ✅ FastAPI + SSE 流式 + 单页前端（条款原文截图） |
 
 ---
 
@@ -198,6 +198,33 @@ python eval/run_eval.py          # 检索消融
 python eval/run_e2e.py           # 端到端（10 条抽样，约 5 分钟）
 ```
 
+## Web 服务（Phase 4）
+
+```powershell
+uvicorn policy_agent.api.app:app --port 8100
+# 浏览器打开 http://127.0.0.1:8100
+```
+
+| 端点 | 用途 |
+|---|---|
+| `GET /ask/stream?q=…` | SSE 事件流：节点进度 → 最终答案 |
+| `POST /api/ask` | 非流式，返回完整结果 |
+| `GET /api/snippet?clause_id=…` | 条款在 PDF 上的区域截图（引用点击后展示） |
+| `GET /api/stats` | 语料规模 |
+
+前端实时显示工作流走到哪一步（解析 → 检索 → 生成 → 校验），
+每个引用 chip 和答案里的 `[E1]` 都能点开原文截图——`rects` 从解析阶段就存好了，这里直接渲染。
+
+实测事件流：
+
+```
+[node] parse_query  公司=宝色股份
+[node] agent        证据 9 条，3 步，9 次工具
+[node] generate     681 字，5 条引用
+[node] verify       通过
+[final] status=answered 引用=5 步=3
+```
+
 ## 环境
 
 用 conda 环境 `langchain`（Python 3.11.18），依赖已齐：
@@ -241,7 +268,10 @@ Agent/
 │  │  ├─ prompts.py        三个 prompt
 │  │  └─ graph.py          LangGraph 组图 + 手写 ReAct 循环
 │  ├─ verify/              跨文档冲突检测（待实现）
-│  └─ api/                 FastAPI + SSE（待实现）
+│  └─ api/
+│     └─ app.py            FastAPI：SSE 流式问答 + 条款截图
+├─ web/
+│  └─ index.html           单页前端（步骤流 + 引用点击看原文）
 ├─ scripts/
 │  ├─ collect_corpus.py    采集语料
 │  ├─ parse_corpus.py      批量解析 + 体检报告

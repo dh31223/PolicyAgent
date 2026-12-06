@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolicyAgent · 企业制度问答</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --line:#262b36; --text:#e6e8ee;
+    --muted:#8b93a7; --accent:#5b8cff; --ok:#3fb950; --warn:#d29922; --err:#f85149;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;
+         align-items:baseline;gap:12px}
+  header h1{font-size:17px;margin:0;font-weight:600}
+  header .meta{color:var(--muted);font-size:12px}
+  main{max-width:900px;margin:0 auto;padding:24px}
+  .ask{display:flex;gap:10px}
+  .ask input{flex:1;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+             background:var(--panel);color:var(--text);font-size:15px;outline:none}
+  .ask input:focus{border-color:var(--accent)}
+  .ask button{padding:12px 22px;border-radius:10px;border:none;background:var(--accent);
+              color:#fff;font-size:15px;cursor:pointer}
+  .ask button:disabled{opacity:.5;cursor:default}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+  .hint b{color:var(--accent);cursor:pointer;font-weight:400}
+  .steps{margin:18px 0 0;border-left:2px solid var(--line);padding-left:14px;
+         min-height:0;color:var(--muted);font-size:13px}
+  .steps div{padding:3px 0}
+  .steps .node{color:var(--text)}
+  .badge{display:inline-block;padding:1px 7px;border-radius:6px;font-size:12px;
+         margin-right:6px;background:#20242e;color:var(--muted)}
+  .card{margin-top:18px;background:var(--panel);border:1px solid var(--line);
+        border-radius:12px;padding:18px}
+  .answer{white-space:pre-wrap}
+  .answer sup{color:var(--accent);cursor:pointer;font-size:11px;margin:0 1px}
+  .cites{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .cite{font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);
+        color:var(--muted);cursor:pointer;background:#12151b}
+  .cite:hover{border-color:var(--accent);color:var(--text)}
+  .issues{margin-top:12px;font-size:12px;color:var(--warn)}
+  .issues li{margin-left:16px}
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;
+         align-items:center;justify-content:center;padding:24px;z-index:9}
+  #modal img{max-width:min(1000px,92vw);max-height:86vh;border-radius:8px;
+             background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .err{color:var(--err)}
+</style>
+</head>
+<body>
+<header>
+  <h1>PolicyAgent</h1>
+  <span class="meta" id="meta">企业制度问答 · 条款级引用</span>
+</header>
+
+<main>
+  <form class="ask" id="form">
+    <input id="q" placeholder="问点什么，例如：对外担保的审批权限是多少？" autocomplete="off">
+    <button id="send">提问</button>
+  </form>
+  <div class="hint">试试：
+    <b data-q="宝色股份对外担保须经股东大会审议的情形有哪些">担保情形</b> ·
+    <b data-q="2023年时宝色股份公司章程第一条是怎么规定的">历史版本</b> ·
+    <b data-q="公司员工每年有几天带薪年假">不可答</b>
+  </div>
+
+  <div class="steps" id="steps"></div>
+  <div id="result"></div>
+</main>
+
+<div id="modal"><img id="shot" alt="条款原文"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const steps = $('#steps'), result = $('#result');
+let citeMap = {};
+
+$('#meta').textContent = '企业制度问答 · 条款级引用';
+
+document.querySelectorAll('.hint b').forEach(b => {
+  b.onclick = () => { $('#q').value = b.dataset.q; $('#form').requestSubmit(); };
+});
+
+$('#form').onsubmit = e => {
+  e.preventDefault();
+  const q = $('#q').value.trim();
+  if (!q) return;
+  run(q);
+};
+
+function badge(node){
+  const map = {parse_query:'解析', agent:'检索', generate:'生成',
+               verify:'校验', repair:'修补', warn:'警告', refuse:'拒答'};
+  return map[node] || node;
+}
+
+function run(q){
+  steps.innerHTML = ''; result.innerHTML = '';
+  $('#send').disabled = true;
+
+  const es = new EventSource('/ask/stream?q=' + encodeURIComponent(q));
+  es.onmessage = ev => {
+    const d = JSON.parse(ev.data);
+    if (d.type === 'node') {
+      const div = document.createElement('div');
+      div.innerHTML = `<span class="badge">${badge(d.node)}</span>` + (d.info || '');
+      steps.appendChild(div);
+    } else if (d.type === 'final') {
+      render(d); es.close(); $('#send').disabled = false;
+    } else if (d.type === 'error') {
+      result.innerHTML = `<div class="card err">出错：${d.message}</div>`;
+      es.close(); $('#send').disabled = false;
+    }
+  };
+  es.onerror = () => { es.close(); $('#send').disabled = false; };
+}
+
+function render(d){
+  const statusMap = {answered:'已作答', answered_with_warnings:'带警告作答', refused:'拒答'};
+  const st = statusMap[d.status] || d.status;
+
+  citeMap = {};
+  (d.citations || []).forEach(c => { citeMap[c.eid] = c.clause_id; });
+
+  let html = `<div class="card">
+    <div style="margin-bottom:10px"><span class="badge">${st}</span>
+      <span class="badge">${d.steps} 步 · ${d.tool_calls} 次工具</span></div>
+    <div class="answer">${linkify(d.answer || '')}</div>`;
+
+  if (d.citations && d.citations.length) {
+    html += '<div class="cites">' + d.citations.map(c =>
+      `<span class="cite" data-clause="${c.clause_id}">
+         [${c.eid}] ${c.company}《${c.doc_type_label}》${c.label}${c.page ? ' p' + c.page : ''}
+       </span>`).join('') + '</div>';
+  }
+  if (d.issues && d.issues.length) {
+    html += '<ul class="issues">' + d.issues.map(i => `<li>${escapeHtml(i)}</li>`).join('') + '</ul>';
+  }
+  html += '</div>';
+  result.innerHTML = html;
+
+  // 引用 chip 和正文里的 [E#] 都能点开原文
+  result.querySelectorAll('[data-clause]').forEach(el => {
+    el.onclick = () => showSnippet(el.dataset.clause);
+  });
+  result.querySelectorAll('[data-eid]').forEach(el => {
+    el.onclick = () => {
+      const cid = citeMap[el.dataset.eid];
+      if (cid) showSnippet(cid);
+    };
+  });
+}
+
+function escapeHtml(s){
+  return (s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+// 把答案里的 [E1] 变成可点击的上标
+function linkify(text){
+  return escapeHtml(text).replace(/\[(E\d+)\]/g,
+    (_, eid) => `<sup data-eid="${eid}">[${eid}]</sup>`);
+}
+
+function showSnippet(clauseId){
+  $('#shot').src = '/api/snippet?clause_id=' + encodeURIComponent(clauseId);
+  $('#modal').style.display = 'flex';
+}
+
+$('#modal').onclick = () => { $('#modal').style.display = 'none'; };
+</script>
+</body>
+</html>
