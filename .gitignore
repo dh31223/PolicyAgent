@@ -1,0 +1,31 @@
+# ---- 环境 ----
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# ---- IDE ----
+.idea/
+
+# ---- 语料（体积大 + 可再生，只保留 manifest）----
+corpus/raw/
+corpus/parsed/
+corpus/chunks.jsonl
+
+# ---- 运行产物 ----
+vector/
+cache/
+logs/
+*.db
+*.sqlite3
+eval/results/
+
+# ---- 系统 ----
+.DS_Store
+Thumbs.db
+
+# ---- 工具产物 ----
+.dsh-vision-router/
