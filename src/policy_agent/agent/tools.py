@@ -176,24 +176,44 @@ def open_clause(state: AgentState, eid: str | None = None,
     if clause_no is None:
         return {"ok": False, "error": "需要 eid 或 clause_no"}
 
+    # 条款号是标识符，直接走精确索引：不 embed、不查 Milvus、不 rerank。
+    # 走完整检索会多花一次 embedding + 一次 rerank（约 0.5s），而且结果还未必更准。
+    retriever = get_retriever()
     flt = _merge_filters(state, company=company, doc_type=None)
-    result = get_retriever().search(f"第{clause_no}条", flt=flt, top_k=5)
-    hits = [h for h in result.hits
-            if result.chunks[h.chunk_id]["metadata"]["clause_no"] == clause_no]
+    hits = retriever.exact.search(f"第{clause_no}条", top_k=30, flt=flt)
     if not hits:
         return {"ok": False, "error": f"没找到第 {clause_no} 条"}
 
-    meta = result.chunks[hits[0].chunk_id]["metadata"]
-    evidence = add_evidence(
-        state, clause_id=meta["clause_id"],
-        text=result.full_text[hits[0].chunk_id],
-        company=meta["company"], doc_type_label=meta["doc_type_label"],
-        version=meta["version"], label=meta["label"], clause_no=meta["clause_no"],
-        pages=meta["pages"], rects=meta["rects"], score=hits[0].score,
+    # 同一章号在多家公司、多个版本里都有：优先非切分片段，再按版本从新到旧
+    ranked = sorted(
+        ((h, retriever.by_id[h.chunk_id]["metadata"]) for h in hits),
+        key=lambda hm: (hm[1]["version"], not hm[1]["is_split"]),
+        reverse=True,
     )
-    return {"ok": True, "eid": evidence.eid, "label": evidence.label,
-            "company": evidence.company, "doc_type": evidence.doc_type_label,
-            "version": evidence.version, "text": evidence.text}
+    chosen_hit, chosen = ranked[0]
+    evidence = add_evidence(
+        state, clause_id=chosen["clause_id"],
+        text=retriever.full_text(chosen_hit.chunk_id),
+        company=chosen["company"], doc_type_label=chosen["doc_type_label"],
+        version=chosen["version"], label=chosen["label"], clause_no=chosen["clause_no"],
+        pages=chosen["pages"], rects=chosen["rects"], score=chosen_hit.score,
+    )
+
+    companies = {m["company"] for _, m in ranked}
+    result: dict[str, Any] = {
+        "ok": True, "eid": evidence.eid, "label": evidence.label,
+        "company": evidence.company, "doc_type": evidence.doc_type_label,
+        "version": evidence.version, "text": evidence.text,
+    }
+    if len(companies) > 1 and not company:
+        # 没指定公司时把其他候选也列出来，让模型知道存在歧义
+        result["alternatives"] = [
+            {"company": m["company"], "doc_type": m["doc_type_label"],
+             "version": m["version"]}
+            for _, m in ranked[1:6]
+        ]
+        result["note"] = "多家公司都有这一条，已返回版本最新的一条；需要别的公司请加 company 参数。"
+    return result
 
 
 def list_documents(state: AgentState, company: str | None = None) -> dict[str, Any]:

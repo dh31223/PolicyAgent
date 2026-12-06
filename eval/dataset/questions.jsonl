@@ -1,0 +1,60 @@
+{"qid": "single-001", "type": "single_hop", "question": "董事、高管和大股东如果与公司存在关联关系，需要主动告知公司吗？", "gold": [{"company": "竞业达", "doc_type": "related_party", "clause_no": 6}], "match": "clause"}
+{"qid": "single-002", "type": "single_hop", "question": "高管任期没满就想辞职，需要提交什么，辞职从何时生效？", "gold": [{"company": "竞业达", "doc_type": "charter", "clause_no": 151}], "match": "clause"}
+{"qid": "single-003", "type": "single_hop", "question": "董事不能亲自出席董事会，委托其他董事代为出席有什么限制？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 124}], "match": "clause"}
+{"qid": "single-004", "type": "single_hop", "question": "公司经授权回购股份用于特定情形时，董事会决议需多少董事出席？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 26}], "match": "clause"}
+{"qid": "single-005", "type": "single_hop", "question": "制度里没写到的地方，或者以后跟新法规冲突了，按什么执行？", "gold": [{"company": "特锐德", "doc_type": "related_party", "clause_no": 25}], "match": "clause"}
+{"qid": "single-006", "type": "single_hop", "question": "董事会秘书不能履职时，由谁代行职责，秘书本人还要负责吗？", "gold": [{"company": "特锐德", "doc_type": "charter", "clause_no": 144}], "match": "clause"}
+{"qid": "single-007", "type": "single_hop", "question": "内幕信息知情人在作为知情人期间买卖公司股票，几天内向谁申报哪些内容？", "gold": [{"company": "竞业达", "doc_type": "insider", "clause_no": 21}], "match": "clause"}
+{"qid": "single-008", "type": "single_hop", "question": "高管的绩效考核由谁组织，考核结果会怎样影响其薪酬和激励？", "gold": [{"company": "晋西车轴", "doc_type": "charter", "clause_no": 171}], "match": "clause"}
+{"qid": "single-009", "type": "single_hop", "question": "公司对外担保管理制度要规范什么行为、控制什么风险？", "gold": [{"company": "竞业达", "doc_type": "external_guarantee", "clause_no": 1}], "match": "clause"}
+{"qid": "single-010", "type": "single_hop", "question": "信息披露事务管理的第一责任人和直接责任人分别是谁？", "gold": [{"company": "晋西车轴", "doc_type": "information_disclosure", "clause_no": 5}], "match": "clause"}
+{"qid": "single-011", "type": "single_hop", "question": "股东会审议关联交易时，关联股东如何表决，其股份是否计入有效表决总数？", "gold": [{"company": "晓鸣股份", "doc_type": "charter", "clause_no": 84}], "match": "clause"}
+{"qid": "single-012", "type": "single_hop", "question": "章程有不同语种或版本且内容有歧义时，以哪个版本为准？", "gold": [{"company": "竞业达", "doc_type": "charter", "clause_no": 225}], "match": "clause"}
+{"qid": "single-013", "type": "single_hop", "question": "公司合并时，应在多久内通知债权人并在报纸上公告？", "gold": [{"company": "竞业达", "doc_type": "charter", "clause_no": 201}], "match": "clause"}
+{"qid": "single-014", "type": "single_hop", "question": "独立董事连续几次既不亲自出席董事会也不委托其他独立董事出席，会被提请解除职务？", "gold": [{"company": "竞业达", "doc_type": "independent_director", "clause_no": 16}], "match": "clause"}
+{"qid": "single-015", "type": "single_hop", "question": "保荐机构对公司募集资金存放与使用情况至少多久做一次现场检查？", "gold": [{"company": "特锐德", "doc_type": "raised_funds", "clause_no": 33}], "match": "clause"}
+{"qid": "single-016", "type": "single_hop", "question": "监事会会议在紧急情况下改用通讯表决时，监事应如何提交书面意见？", "gold": [{"company": "特锐德", "doc_type": "supervisor_rules", "clause_no": 15}], "match": "clause"}
+{"qid": "single-017", "type": "single_hop", "question": "股东大会上主持人要宣布什么？表决结果正式公布前哪些人负有保密义务？", "gold": [{"company": "晋西车轴", "doc_type": "charter", "clause_no": 102}], "match": "clause"}
+{"qid": "single-018", "type": "single_hop", "question": "公司发行股票募来的钱都算募集资金吗？超出计划募集额的部分叫什么？", "gold": [{"company": "晋西车轴", "doc_type": "raised_funds", "clause_no": 2}], "match": "clause"}
+{"qid": "single-019", "type": "single_hop", "question": "监事会开会的书面通知必须写哪些内容？口头通知最少要包含什么？", "gold": [{"company": "竞业达", "doc_type": "charter", "clause_no": 165}], "match": "clause"}
+{"qid": "single-020", "type": "single_hop", "question": "股东大会用普通决议通过的事项具体包括哪几类？", "gold": [{"company": "晋西车轴", "doc_type": "charter", "clause_no": 87}], "match": "clause"}
+{"qid": "single-021", "type": "single_hop", "question": "公司披露信息能不能先告诉部分投资者？内幕信息公布前要注意什么？", "gold": [{"company": "特锐德", "doc_type": "information_disclosure", "clause_no": 5}], "match": "clause"}
+{"qid": "single-022", "type": "single_hop", "question": "高管薪酬怎么和业绩挂钩？薪酬方案要谁批准、向谁说明并披露？", "gold": [{"company": "晋西车轴", "doc_type": "charter", "clause_no": 170}], "match": "clause"}
+{"qid": "single-023", "type": "single_hop", "question": "股东会通知必须包括哪些内容，所有提案要披露到什么程度？", "gold": [{"company": "晓鸣股份", "doc_type": "charter", "clause_no": 61}], "match": "clause"}
+{"qid": "single-024", "type": "single_hop", "question": "连续十二个月内的关联交易哪些要合并计算？已经履行过程序的还计入吗？", "gold": [{"company": "特锐德", "doc_type": "related_party", "clause_no": 7}], "match": "clause"}
+{"qid": "single-025", "type": "single_hop", "question": "我们部门要对外发一份宣传稿，初稿得先送谁审核？发布之后还要不要办登记备案？", "gold": [{"company": "晓鸣股份", "doc_type": "information_disclosure", "clause_no": 43}], "match": "clause"}
+{"qid": "single-026", "type": "single_hop", "question": "独立董事履职时被拒绝配合、被隐瞒信息，他能怎么处理？能不能直接申请披露？", "gold": [{"company": "晋西车轴", "doc_type": "independent_director", "clause_no": 32}], "match": "clause"}
+{"qid": "single-027", "type": "single_hop", "question": "公司打算解聘会计师事务所，得提前多久通知对方？对方能到会上陈述意见吗？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 165}], "match": "clause"}
+{"qid": "single-028", "type": "single_hop", "question": "同一次发行同一种股票，不同认购人每股付的钱可以不一样吗？", "gold": [{"company": "竞业达", "doc_type": "charter", "clause_no": 15}], "match": "clause"}
+{"qid": "single-029", "type": "single_hop", "question": "董事会审议的事项跟某位董事有关联，他还能投票或替别人投票吗？无关联董事人数不够怎么办？", "gold": [{"company": "特锐德", "doc_type": "charter", "clause_no": 121}], "match": "clause"}
+{"qid": "single-030", "type": "single_hop", "question": "董事一届任期几年、能不能连任？兼任高管的董事最多能占董事会多少比例？", "gold": [{"company": "晓鸣股份", "doc_type": "charter", "clause_no": 100}], "match": "clause"}
+{"qid": "single-031", "type": "single_hop", "question": "内幕信息知情人因内幕交易被处罚了，公司会不会把处罚结果对外公告？", "gold": [{"company": "宝色股份", "doc_type": "insider", "clause_no": 28}], "match": "clause"}
+{"qid": "single-032", "type": "single_hop", "question": "公司请来做审计的会计师事务所要有证券业务资格吗？聘期多久、能不能续聘？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 161}], "match": "clause"}
+{"qid": "single-033", "type": "single_hop", "question": "公司哪些事项必须由股东会以特别决议方式表决通过？", "gold": [{"company": "特锐德", "doc_type": "charter", "clause_no": 83}], "match": "clause"}
+{"qid": "single-034", "type": "single_hop", "question": "用闲置募集资金做现金管理，董事会后要公告哪些内容？", "gold": [{"company": "特锐德", "doc_type": "raised_funds", "clause_no": 17}], "match": "clause"}
+{"qid": "single-035", "type": "single_hop", "question": "行政管理部门人员接触到内幕信息时，应怎样做好登记？", "gold": [{"company": "宝色股份", "doc_type": "insider", "clause_no": 10}], "match": "clause"}
+{"qid": "single-036", "type": "single_hop", "question": "内幕信息知情人买卖公司股票前应咨询谁，董事会秘书要做什么？", "gold": [{"company": "竞业达", "doc_type": "insider", "clause_no": 20}], "match": "clause"}
+{"qid": "single-037", "type": "single_hop", "question": "独立董事已在几家其他境内上市公司任职，原则上不得再被提名？", "gold": [{"company": "竞业达", "doc_type": "independent_director", "clause_no": 11}], "match": "clause"}
+{"qid": "single-038", "type": "single_hop", "question": "独立董事年度述职报告最迟应在什么时候披露？", "gold": [{"company": "晓鸣股份", "doc_type": "charter", "clause_no": 70}], "match": "clause"}
+{"qid": "single-039", "type": "single_hop", "question": "年审会计师事务所进场审计前，独立董事要与注册会计师沟通什么？", "gold": [{"company": "竞业达", "doc_type": "independent_director", "clause_no": 32}], "match": "clause"}
+{"qid": "single-040", "type": "single_hop", "question": "股东会会议记录由谁负责，必须记载哪些内容？", "gold": [{"company": "宝色股份", "doc_type": "shareholders_rules", "clause_no": 51}], "match": "clause"}
+{"qid": "version-001", "type": "version", "question": "宝色股份在2023年时，《公司章程》第1条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 1, "version": "2023-12"}], "match": "version"}
+{"qid": "version-002", "type": "version", "question": "宝色股份在2023年时，《公司章程》第3条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 3, "version": "2023-12"}], "match": "version"}
+{"qid": "version-003", "type": "version", "question": "宝色股份在2023年时，《公司章程》第6条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 6, "version": "2023-12"}], "match": "version"}
+{"qid": "version-004", "type": "version", "question": "宝色股份在2023年时，《公司章程》第9条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 9, "version": "2023-12"}], "match": "version"}
+{"qid": "version-005", "type": "version", "question": "宝色股份在2023年时，《公司章程》第10条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 10, "version": "2023-12"}], "match": "version"}
+{"qid": "version-006", "type": "version", "question": "宝色股份在2023年时，《公司章程》第12条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 12, "version": "2023-12"}], "match": "version"}
+{"qid": "version-007", "type": "version", "question": "宝色股份在2023年时，《公司章程》第13条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 13, "version": "2023-12"}], "match": "version"}
+{"qid": "version-008", "type": "version", "question": "宝色股份在2023年时，《公司章程》第14条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 14, "version": "2023-12"}], "match": "version"}
+{"qid": "version-009", "type": "version", "question": "宝色股份在2023年时，《公司章程》第16条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 16, "version": "2023-12"}], "match": "version"}
+{"qid": "version-010", "type": "version", "question": "宝色股份在2023年时，《公司章程》第19条是怎么规定的？", "gold": [{"company": "宝色股份", "doc_type": "charter", "clause_no": 19, "version": "2023-12"}], "match": "version"}
+{"qid": "unans-001", "type": "unanswerable", "question": "公司员工每年有几天带薪年假？", "gold": [], "match": "none"}
+{"qid": "unans-002", "type": "unanswerable", "question": "出差住宿标准是多少钱一晚？", "gold": [], "match": "none"}
+{"qid": "unans-003", "type": "unanswerable", "question": "新员工试用期是多长时间？", "gold": [], "match": "none"}
+{"qid": "unans-004", "type": "unanswerable", "question": "加班费按什么标准计算？", "gold": [], "match": "none"}
+{"qid": "unans-005", "type": "unanswerable", "question": "公司食堂几点开饭？", "gold": [], "match": "none"}
+{"qid": "unans-006", "type": "unanswerable", "question": "员工的体检套餐包含哪些项目？", "gold": [], "match": "none"}
+{"qid": "unans-007", "type": "unanswerable", "question": "报销流程需要经过哪几级审批？", "gold": [], "match": "none"}
+{"qid": "unans-008", "type": "unanswerable", "question": "公司年会在每年几月举办？", "gold": [], "match": "none"}
+{"qid": "unans-009", "type": "unanswerable", "question": "女员工产假可以休多少天？", "gold": [], "match": "none"}
+{"qid": "unans-010", "type": "unanswerable", "question": "公司的股票代码是多少？", "gold": [], "match": "none"}
