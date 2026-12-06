@@ -1,13 +1,7 @@
 """向量化客户端。
 
-为什么单独一个模块，而不是写在 MilvusStore 里：
-    入库（add）和查询（search）必须用**同一个模型、同一个维度**。
-    如果两边各 new 一个客户端，模型名或维度一旦不一致，库里的向量和查询向量
-    就处在两个空间里——检索不会报错，只会莫名其妙地差。把模型收敛成一个类、
-    一个实例，两边共用，是唯一可靠的做法。
-
-配置走 .env（见 .env.example）：
-    EMBED_MODEL / EMBED_BASE_URL / EMBED_API_KEY / EMBED_DIM
+入库与查询必须使用同一个模型和维度，因此封装为单例，由 models.py 统一提供。
+配置项见 .env.example：EMBED_MODEL / EMBED_BASE_URL / EMBED_API_KEY / EMBED_DIM。
 """
 
 from __future__ import annotations
@@ -25,7 +19,7 @@ from policy_agent.config import (
     EMBED_MODEL,
 )
 
-BATCH_SIZE = EMBED_BATCH_SIZE      # 默认 16；各家上限不同（实测百炼 embedding 最多 20）
+BATCH_SIZE = EMBED_BATCH_SIZE      # 单批条数，超出服务端限制时自动对半拆分
 MAX_RETRIES = 3
 
 

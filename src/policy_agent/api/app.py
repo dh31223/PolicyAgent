@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from contextlib import asynccontextmanager
 
 import pymupdf
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 from policy_agent.agent.graph import build_graph, warmup
@@ -61,6 +62,19 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PolicyAgent", lifespan=lifespan)
+
+# 可选访问令牌：设置后 /api 与 /ask 需要携带 ?token= 或 X-Token 头。
+# 通过隧道暴露到公网时建议开启。
+ACCESS_TOKEN = os.getenv("POLICY_AGENT_TOKEN", "")
+
+
+@app.middleware("http")
+async def auth_middleware(request, call_next):
+    if ACCESS_TOKEN and request.url.path.startswith(("/api/", "/ask")):
+        supplied = request.query_params.get("token") or request.headers.get("x-token")
+        if supplied != ACCESS_TOKEN:
+            return JSONResponse({"detail": "unauthorized"}, status_code=401)
+    return await call_next(request)
 
 
 class AskRequest(BaseModel):

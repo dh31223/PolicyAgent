@@ -1,8 +1,7 @@
-"""Agent 的工具集。
+"""Agent 工具集：检索与取全文。
 
-工具只做两件事：检索、取全文。**不做推理**——推理是模型的事。
-每个工具都把命中结果写进 state 的证据池，并返回一份"压缩视图"给模型看
-（只给编号、出处、摘要，不给全文，否则几轮下来上下文就爆了）。
+工具只负责取数，不做推理。命中结果写入 state 的证据池，
+返回给模型的是压缩视图（编号、出处、摘要），避免上下文被全文撑爆。
 """
 
 from __future__ import annotations
@@ -23,17 +22,24 @@ _CACHE: dict[str, HybridRetriever] = {}
 
 
 def get_retriever() -> HybridRetriever:
-    """全局单例：加载 5090 个单元 + 建 BM25 索引 + 连 Milvus，很贵，只做一次。"""
+    """全局单例，初始化成本高（加载语料、建 BM25 索引、连 Milvus），只做一次。
+
+    Milvus 不可用时（例如 ARM 环境缺少 milvus-lite 二进制）自动退化为
+    exact + BM25 两路检索，服务仍可启动。
+    """
     if "r" not in _CACHE:
         chunks = load_chunks(PROJECT_ROOT / "corpus" / "chunks.jsonl")
         from policy_agent.retrieve.milvus_store import MilvusStore
 
+        try:
+            store = MilvusStore()
+            embedder = get_embedder().encode_query
+        except Exception as exc:  # noqa: BLE001 - 缺依赖或索引缺失时降级
+            logger.warning("Milvus 不可用，退化为 exact + BM25 检索：%s", exc)
+            store, embedder = None, None
+
         _CACHE["r"] = HybridRetriever(
-            chunks,
-            store=MilvusStore(),
-            embedder=get_embedder().encode_query,
-            reranker=get_reranker(),
-        )
+            chunks, store=store, embedder=embedder, reranker=get_reranker())
     return _CACHE["r"]
 
 

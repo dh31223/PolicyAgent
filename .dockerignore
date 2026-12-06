@@ -1,0 +1,16 @@
+.git
+.idea
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+
+# 数据与产物通过 volume 挂载，不进构建上下文
+corpus/
+vector/
+eval/
+tests/
+*.db
+
+.env

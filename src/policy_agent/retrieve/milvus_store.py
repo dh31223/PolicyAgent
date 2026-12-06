@@ -1,29 +1,13 @@
-"""Milvus 后端：建表 + 写入 + 稠密检索 + 计数。
+"""Milvus 后端：建表、写入、稠密检索、计数。
 
-契约在 `retrieve/types.py` 的 `VectorStore` 里：
+实现 `retrieve/types.py` 的 VectorStore 协议。字段分工：
+- chunk_id 为主键，长条款切分后为 C43#p1 / C43#p2；
+- content 带上下文前缀，用于 embedding 与回显；
+- raw_text 为「条号 + 正文」，供 BM25 使用；
+- 向量维度以 embedder 为准，与已有集合不一致时在写入前报错。
 
-    add(chunks: Sequence[dict], rebuild: bool = False) -> int
-    search(vector, top_k, flt: Filters | None) -> list[Hit]
-    count() -> int
-
-设计要点：
-
-1. **主键是 chunk_id，不是 clause_id**
-   长条款会被切成 C43#p1 / C43#p2，用 clause_id 当主键会互相覆盖。
-
-2. **两个文本字段分工**
-   content   = 上下文前缀 + 条号 + 正文，用于 embedding 和回显
-   raw_text  = 条号 + 纯正文，**不带前缀**，用于 BM25
-   前缀里"竞业达《公司章程》（2024-12）"这类词 df 极高，混进 BM25 会稀释正文权重。
-
-3. **维度以 embedder 为准**
-   建表时用 embedder.dim（未配置 EMBED_DIM 时自动探测一次），
-   已存在的集合则反查 schema。两者对不上时在写入前就报错，别等到 insert 失败。
-
-4. **重复写入是覆盖，不是追加**
-   实测 Milvus Lite：同 chunk_id 再写一次，count 不变、内容是新的（后写胜出）。
-   但 Milvus 官方并不保证主键唯一，集群上重复插入可能查到多份，
-   所以换模型或改 schema 后仍然建议 rebuild=True。
+Milvus Lite 上同主键重复写入会覆盖旧记录，但官方不保证主键唯一，
+更换模型或修改 schema 后应使用 rebuild=True 重建。
 """
 
 from __future__ import annotations
@@ -136,15 +120,13 @@ class MilvusStore:
 
     def search(self, vector: Sequence[float], top_k: int,
                flt: Filters | None = None) -> list[Hit]:
-        """稠密召回。**只负责稠密这一路**，不要在这里做混合检索。
+        """稠密召回，只返回本通道结果。
 
-        为什么不用 Milvus 的 hybrid_search + RRFRanker：
-          BM25 我们已经在应用层做了（bm25.py），精确通道也在应用层。
-          如果这里再融合一次，等于 RRF 套 RRF，而且每一路的召回数无法单独统计——
-          评测时就分不清"稠密到底贡献了多少"。
-          融合统一在 retrieve/search.py 里做。
+        多路融合在 retrieve/search.py 完成：此处若再调用 Milvus 的
+        hybrid_search + RRFRanker，会与应用层的 BM25、精确通道重复计入，
+        且无法单独统计每一路的召回量。
 
-        过滤必须下推成 expr，不能取回来再在 Python 里筛（top-k 会被裁空）。
+        过滤条件须下推为表达式，不能在返回后再筛选，否则 top-k 会被裁空。
         """
         expr = build_expr(flt)
         results = self.client.search(

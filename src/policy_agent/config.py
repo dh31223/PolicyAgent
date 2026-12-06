@@ -13,7 +13,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+# 数据根目录。源码运行时即项目根；安装为包或容器内运行时用 POLICY_AGENT_HOME 指定。
+_DEFAULT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(os.getenv("POLICY_AGENT_HOME") or _DEFAULT_ROOT).resolve()
 
 CORPUS_DIR = PROJECT_ROOT / "corpus"
 RAW_DIR = CORPUS_DIR / "raw"
@@ -46,10 +48,15 @@ def ensure_dirs() -> None:
 
 
 def _env(*names: str, default: str = "") -> str:
+    """按顺序取第一个非空环境变量。
+
+    兼容两种加载方式：python-dotenv 会剥离值两侧引号，docker --env-file 不会，
+    因此这里统一去掉空白与包裹的引号，避免 URL 末尾多出一个引号导致连接失败。
+    """
     for n in names:
         value = os.getenv(n)
         if value:
-            return value
+            return value.strip().strip("\"'").strip()
     return default
 
 
@@ -65,7 +72,7 @@ EMBED_BASE_URL = _env("EMBED_BASE_URL", "EMBEDDING_BASE_URL") or None
 EMBED_API_KEY = _env("EMBED_API_KEY", "EMBEDDING_API_KEY")
 # 0 / 未设置 = 首次调用时自动探测真实维度（各家模型维度不同，猜错建表就废了）
 EMBED_DIM = int(_env("EMBED_DIM", default="0") or 0)
-# 单批上限。实测百炼 embedding 最多 20 条，超过直接 400；默认取保守值 16。
+# 单批上限，默认 16；部分服务商限制为 20 条，超出时由 Embedder 自动拆分
 EMBED_BATCH_SIZE = int(_env("EMBED_BATCH_SIZE", default="16") or 16)
 
 # 重排模型

@@ -101,9 +101,7 @@ def generate(state: AgentState) -> dict:
     if issues:
         prompt += "\n上一轮校验未通过，问题如下：\n- " + "\n- ".join(issues) + "\n"
         if previous_answer:
-            # 关键：基于上一版改，不要从零重写。
-            # 实测让模型"重写"时它会直接放弃（1000 字变 12 字），
-            # 而给一版草稿让它改，它只会删掉没依据的句子。
+            # 基于上一版修改，避免模型从零重写时把有依据的内容一并丢掉
             prompt += ("\n上一版答案（请保留其中有依据的部分，只修改被指出的问题）：\n"
                        f"{previous_answer}\n")
 

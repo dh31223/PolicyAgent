@@ -1,16 +1,14 @@
 """三个模型的统一入口（懒加载单例）。
 
-为什么是单例：
-    1. Embedder 必须被「入库」和「查询」共用，否则两边可能落到不同模型/维度上；
-    2. RerankClient 持有连接池，每次 new 都是浪费；
-    3. 延迟初始化：没配 RERANK_* 的环境也能跑纯 BM25 检索，不会因为缺一个模型就崩。
+Embedder 需在入库与查询间共用，RerankClient 持有连接池，故统一为单例；
+未配置 RERANK_* 时 get_reranker() 返回 None，退化为纯检索模式。
 
 用法：
     from policy_agent.models import get_llm, get_embedder, get_reranker
 
     text = get_llm().complete("用一句话解释什么叫关联交易")
     vecs = get_embedder().encode(["条款一"])
-    reranker = get_reranker()      # 没配置时返回 None
+    reranker = get_reranker()      # 未配置时为 None
 """
 
 from __future__ import annotations

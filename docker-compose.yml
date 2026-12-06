@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        # 无法直连 docker.io 时：BASE_IMAGE=docker.m.daocloud.io/library/python:3.11-slim docker compose build
+        BASE_IMAGE: ${BASE_IMAGE:-python:3.11-slim}
+    image: policy-agent:latest
+    container_name: policy-agent
+    ports:
+      - "8100:8100"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # 公网暴露时务必设置，前端以 ?token=xxx 打开
+      POLICY_AGENT_TOKEN: ${POLICY_AGENT_TOKEN:-}
+    volumes:
+      - ./corpus:/app/corpus:ro
+      - ./vector:/app/vector
+    restart: unless-stopped
+
+  # Cloudflare 快速隧道：无需公网 IP、无需域名、无需注册，
+  # 启动后在日志里拿到 https://xxxx.trycloudflare.com
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: policy-agent-tunnel
+    command: tunnel --no-autoupdate --url http://app:8100
+    depends_on:
+      - app
+    restart: unless-stopped

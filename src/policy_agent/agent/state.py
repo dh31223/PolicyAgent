@@ -1,12 +1,7 @@
 """Agent 的状态与证据模型。
 
-核心区分：
-    evidence   = 我查到过什么（跨轮累积、按 clause_id 去重）
-    citations  = 我实际用了什么（只能从 evidence 里挑）
-
-这个区分是"引用可校验"的前提：LLM 只能引用证据池里的编号 [E1]，
-verify 节点拿编号回查原文，才能程序化判断"这句话有没有依据"，
-而不是让模型自己声称"我引用了"。
+evidence 记录检索到的条款（按 clause_id 去重），citations 记录答案实际引用的条款。
+两者分离，verify 节点才能按 [E1] 编号回查原文，判断引用是否成立。
 """
 
 from __future__ import annotations
@@ -43,8 +38,7 @@ class Evidence:
     def render(self, max_chars: int = MAX_PER_EVIDENCE_CHARS) -> str:
         if len(self.text) <= max_chars:
             return f"{self.head()}\n{self.text}"
-        # 必须显式标注"已截断"，否则模型会引用被切掉的内容，
-        # 校验时就会报"引文里没有这句话"——这个坑真踩过。
+        # 明确标注截断，避免模型引用被截掉的内容
         return (f"{self.head()}\n{self.text[:max_chars]}\n"
                 f"……（本条较长，以上为前 {max_chars} 字，完整内容请用 open_clause 打开）")
 

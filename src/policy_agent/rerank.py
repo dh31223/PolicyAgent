@@ -1,17 +1,9 @@
-"""重排（rerank）接口。
+"""重排接口，实现 `retrieve/types.py` 的 Reranker 协议。
 
-签名直接对齐 `retrieve/types.py` 里的 `Reranker` 协议，所以可以这样接：
+用法：HybridRetriever(..., reranker=RerankClient())。
 
-    retriever = HybridRetriever(chunks, store=store, embedder=emb.encode_query,
-                                reranker=RerankClient())
-
-为什么重排值得做：我们的检索单元中位只有 99 字，短文本上 embedding 的区分度有限；
-cross-encoder 把「问题 + 条款」拼在一起编码，判断相关性准得多。
-
-设计取舍：
-  - 失败不中断检索。重试 3 次仍失败就退回原顺序并打 warning，
-    宁可少一层精排，也不要让整次问答挂掉。
-  - 文档截断。单条太长会让请求体爆掉，默认截到 1500 字。
+- 重试 3 次仍失败时退回原顺序并记 warning，不影响主流程；
+- 单条文档截断到 1500 字，避免请求体过大。
 """
 
 from __future__ import annotations

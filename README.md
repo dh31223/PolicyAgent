@@ -225,6 +225,19 @@ uvicorn policy_agent.api.app:app --port 8100
 [final] status=answered 引用=5 步=3
 ```
 
+## Docker 部署
+
+```bash
+docker compose up -d --build
+docker compose logs -f tunnel     # 取 https://xxxx.trycloudflare.com
+```
+
+镜像只包含代码，语料与向量库通过 volume 挂载（`corpus/`、`vector/`）。
+`docker-compose.yml` 内置 **Cloudflare 快速隧道**，无需公网 IP 与域名即可对外访问；
+公网暴露时请设置 `POLICY_AGENT_TOKEN`，前端以 `?token=xxx` 打开。
+
+完整步骤、ARM 单板机注意事项、其他内网穿透方案对比见 [docs/DEPLOY.md](docs/DEPLOY.md)。
+
 ## 环境
 
 用 conda 环境 `langchain`（Python 3.11.18），依赖已齐：
