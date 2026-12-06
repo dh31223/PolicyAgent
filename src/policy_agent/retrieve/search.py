@@ -12,9 +12,9 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Sequence
 
 from policy_agent.retrieve.bm25 import BM25Index
 from policy_agent.retrieve.exact import ExactIndex

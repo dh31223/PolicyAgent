@@ -1,9 +1,11 @@
-import pytest
 
 from policy_agent.agent import nodes
 from policy_agent.agent.graph import route_after_agent, route_after_verify
 from policy_agent.agent.state import (
-    add_evidence, citations_from_eids, evidence_context, new_state,
+    add_evidence,
+    citations_from_eids,
+    evidence_context,
+    new_state,
 )
 
 

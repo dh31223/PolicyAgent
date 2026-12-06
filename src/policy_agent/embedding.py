@@ -18,7 +18,11 @@ from collections.abc import Sequence
 from openai import OpenAI
 
 from policy_agent.config import (
-    EMBED_API_KEY, EMBED_BASE_URL, EMBED_BATCH_SIZE, EMBED_DIM, EMBED_MODEL,
+    EMBED_API_KEY,
+    EMBED_BASE_URL,
+    EMBED_BATCH_SIZE,
+    EMBED_DIM,
+    EMBED_MODEL,
 )
 
 BATCH_SIZE = EMBED_BATCH_SIZE      # 默认 16；各家上限不同（实测百炼 embedding 最多 20）

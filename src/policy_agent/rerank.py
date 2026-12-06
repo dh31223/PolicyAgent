@@ -21,7 +21,11 @@ import logging
 import httpx
 
 from policy_agent.config import (
-    RERANK_API_KEY, RERANK_BASE_URL, RERANK_MODEL, RERANK_PATH, RERANK_STYLE,
+    RERANK_API_KEY,
+    RERANK_BASE_URL,
+    RERANK_MODEL,
+    RERANK_PATH,
+    RERANK_STYLE,
 )
 from policy_agent.retrieve.types import Hit
 

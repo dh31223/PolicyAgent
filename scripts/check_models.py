@@ -15,8 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from policy_agent.config import (  # noqa: E402
-    CHAT_BASE_URL, CHAT_MODEL, EMBED_BASE_URL, EMBED_MODEL,
-    RERANK_BASE_URL, RERANK_MODEL,
+    CHAT_BASE_URL,
+    CHAT_MODEL,
+    EMBED_BASE_URL,
+    EMBED_MODEL,
+    RERANK_BASE_URL,
+    RERANK_MODEL,
 )
 from policy_agent.models import get_embedder, get_llm, get_reranker, missing_config  # noqa: E402
 

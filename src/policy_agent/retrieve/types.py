@@ -6,8 +6,9 @@ Milvus 后端只需要实现 `VectorStore` 这一个 Protocol：三个方法。
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, Sequence
+from typing import Protocol
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ class Hit:
     source: str                   # "exact" / "bm25" / "dense"
     rank: int = 0                 # 通道内名次，从 1 开始；RRF 只吃这个
 
-    def with_rank(self, rank: int) -> "Hit":
+    def with_rank(self, rank: int) -> Hit:
         return Hit(self.chunk_id, self.score, self.source, rank)
 
 

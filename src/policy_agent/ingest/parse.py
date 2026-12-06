@@ -128,7 +128,7 @@ def _page_rows(page: pymupdf.Page) -> list[Row]:
 def _merge(frags: list[tuple]) -> Row:
     frags = sorted(frags, key=lambda f: f[1])
     parts = [frags[0][4]]
-    for prev, cur in zip(frags, frags[1:]):
+    for prev, cur in zip(frags, frags[1:], strict=False):
         # 同一视觉行内两块之间的水平空隙较大时补一个空格，避免"第一章总则"
         parts.append(" " if cur[1] - prev[2] > 4 else "")
         parts.append(cur[4])

@@ -157,7 +157,8 @@ def search_docs(state: AgentState, query: str, company: str | None = None,
         "ok": True,
         "count": len(rows),
         "results": rows,
-        "hint": "证据池已有 %d 条。需要全文用 open_clause(eid)；证据够了就停止调用工具。" % len(state["evidence"]),
+        "hint": f"证据池已有 {len(state['evidence'])} 条。需要全文用 open_clause(eid)；"
+                f"证据够了就停止调用工具。",
     }
 
 

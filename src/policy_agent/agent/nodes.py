@@ -9,10 +9,14 @@ import os
 import re
 
 from policy_agent.agent.prompts import (
-    GENERATE_SYSTEM, REFUSE_TEMPLATE, VERIFY_SYSTEM,
+    GENERATE_SYSTEM,
+    REFUSE_TEMPLATE,
+    VERIFY_SYSTEM,
 )
 from policy_agent.agent.state import (
-    AgentState, citations_from_eids, evidence_context,
+    AgentState,
+    citations_from_eids,
+    evidence_context,
 )
 from policy_agent.agent.tools import get_retriever
 from policy_agent.ingest.parse import cn2int

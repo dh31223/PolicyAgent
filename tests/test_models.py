@@ -7,7 +7,6 @@ from policy_agent.llm import ChatModel
 from policy_agent.rerank import RerankClient, _join_url
 from policy_agent.retrieve.types import Hit
 
-
 # ---------------- LLM（假客户端） ----------------
 
 class _Usage:

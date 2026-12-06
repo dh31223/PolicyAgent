@@ -18,8 +18,12 @@ from __future__ import annotations
 from typing import Any
 
 from policy_agent.config import (
-    CHAT_API_KEY, CHAT_MODEL, EMBED_API_KEY, EMBED_MODEL,
-    RERANK_BASE_URL, RERANK_MODEL,
+    CHAT_API_KEY,
+    CHAT_MODEL,
+    EMBED_API_KEY,
+    EMBED_MODEL,
+    RERANK_BASE_URL,
+    RERANK_MODEL,
 )
 from policy_agent.embedding import Embedder
 from policy_agent.llm import ChatModel

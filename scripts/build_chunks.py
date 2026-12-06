@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import sys
-from collections import Counter
 from pathlib import Path
 from statistics import median
 
@@ -18,7 +17,9 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from policy_agent.config import PARSED_DIR  # noqa: E402
 from policy_agent.index.documents import (  # noqa: E402
-    MAX_CHARS, MIN_CHARS, build_documents, validate,
+    MIN_CHARS,
+    build_documents,
+    validate,
 )
 
 OUT = PARSED_DIR.parent / "chunks.jsonl"

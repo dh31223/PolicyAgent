@@ -6,7 +6,6 @@ from policy_agent.index.documents import (
 )
 from policy_agent.ingest.parse import cn2int, normalize_markers
 
-
 # ---------------- 解析层的纯函数 ----------------
 
 def test_cn2int_basic():

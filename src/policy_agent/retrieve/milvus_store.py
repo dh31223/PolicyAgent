@@ -28,14 +28,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from pymilvus import DataType, Function, FunctionType, MilvusClient
 
 from policy_agent.config import EMBED_DIM
 from policy_agent.embedding import Embedder
-from policy_agent.models import get_reranker
 from policy_agent.retrieve.types import Filters, Hit
 
 
@@ -118,7 +117,8 @@ class MilvusStore:
             raise ValueError(
                 f"向量维度 {len(vectors[0])} 与集合维度 {self.dim} 不一致。"
                 f"换过 embedding 模型的话，需要 add(..., rebuild=True) 重建集合。")
-        for row, vector in zip(rows, vectors):
+        # strict=True：向量条数和行数必须一致，不一致说明 embedding 少返了
+        for row, vector in zip(rows, vectors, strict=True):
             row["vector"] = vector
 
         inserted = 0
