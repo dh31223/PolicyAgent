@@ -1,0 +1,231 @@
+"""Agent 的工具集。
+
+工具只做两件事：检索、取全文。**不做推理**——推理是模型的事。
+每个工具都把命中结果写进 state 的证据池，并返回一份"压缩视图"给模型看
+（只给编号、出处、摘要，不给全文，否则几轮下来上下文就爆了）。
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from policy_agent.agent.state import AgentState, add_evidence
+from policy_agent.config import PROJECT_ROOT
+from policy_agent.models import get_embedder, get_reranker
+from policy_agent.retrieve.search import HybridRetriever, load_chunks
+from policy_agent.retrieve.types import Filters
+
+logger = logging.getLogger(__name__)
+
+_PREVIEW_CHARS = 90
+_CACHE: dict[str, HybridRetriever] = {}
+
+
+def get_retriever() -> HybridRetriever:
+    """全局单例：加载 5090 个单元 + 建 BM25 索引 + 连 Milvus，很贵，只做一次。"""
+    if "r" not in _CACHE:
+        chunks = load_chunks(PROJECT_ROOT / "corpus" / "chunks.jsonl")
+        from policy_agent.retrieve.milvus_store import MilvusStore
+
+        _CACHE["r"] = HybridRetriever(
+            chunks,
+            store=MilvusStore(),
+            embedder=get_embedder().encode_query,
+            reranker=get_reranker(),
+        )
+    return _CACHE["r"]
+
+
+# ---------------------------------------------------------------- schema
+
+TOOL_SCHEMAS: list[dict] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "search_docs",
+            "description": "在企业制度库中检索条款。返回命中的条款编号与摘要，"
+                           "全文需要再用 open_clause 打开。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string", "description": "检索词，要具体"},
+                    "company": {"type": "string", "description": "限定的公司简称，可选"},
+                    "doc_type": {
+                        "type": "string",
+                        "description": "限定的文件类型，可选：charter / shareholders_rules / "
+                                       "board_rules / independent_director / related_party / "
+                                       "external_guarantee / raised_funds / "
+                                       "information_disclosure / insider",
+                    },
+                    "as_of": {
+                        "type": "string",
+                        "description": "只看该时间点之前生效的版本，格式 YYYY-MM，可选",
+                    },
+                    "top_k": {"type": "integer", "description": "返回条数，默认 5"},
+                },
+                "required": ["query"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "open_clause",
+            "description": "打开一条条款的完整原文。参数用证据编号（如 E3）或条款号（如 37）。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "eid": {"type": "string", "description": "证据编号，如 E3"},
+                    "clause_no": {"type": "integer", "description": "条款号，如 37"},
+                    "company": {"type": "string", "description": "配合 clause_no 使用，可选"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_documents",
+            "description": "列出知识库里有哪些制度文件（公司 + 文件类型 + 版本），"
+                           "用于回答'你们有哪些制度'这类元问题。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company": {"type": "string", "description": "限定公司，可选"},
+                },
+            },
+        },
+    },
+]
+
+
+# ---------------------------------------------------------------- 实现
+
+def _merge_filters(state: AgentState, company: str | None = None,
+                   doc_type: str | None = None, as_of: str | None = None) -> Filters:
+    base = state.get("filters") or Filters()
+    return Filters(
+        company=company or base.company,
+        doc_type=doc_type or base.doc_type,
+        version=base.version,
+        as_of=as_of or base.as_of,
+    )
+
+
+def search_docs(state: AgentState, query: str, company: str | None = None,
+                doc_type: str | None = None, as_of: str | None = None,
+                top_k: int = 5) -> dict[str, Any]:
+    flt = _merge_filters(state, company, doc_type, as_of)
+    result = get_retriever().search(query, flt=flt, top_k=top_k)
+
+    rows: list[dict] = []
+    for hit in result.hits:
+        chunk = result.chunks[hit.chunk_id]
+        meta = chunk["metadata"]
+        evidence = add_evidence(
+            state,
+            clause_id=meta["clause_id"],
+            text=result.full_text[hit.chunk_id],
+            company=meta["company"],
+            doc_type_label=meta["doc_type_label"],
+            version=meta["version"],
+            label=meta["label"],
+            clause_no=meta["clause_no"],
+            pages=meta["pages"],
+            rects=meta["rects"],
+            score=hit.score,
+        )
+        rows.append({
+            "eid": evidence.eid,
+            "company": meta["company"],
+            "doc_type": meta["doc_type_label"],
+            "version": meta["version"],
+            "label": meta["label"],
+            "page": meta["pages"][0] if meta["pages"] else None,
+            "score": round(hit.score, 4),
+            "preview": evidence.text[:_PREVIEW_CHARS],
+        })
+
+    state["search_log"].append({
+        "query": query,
+        "company": flt.company, "doc_type": flt.doc_type, "as_of": flt.as_of,
+        "count": len(rows),
+    })
+
+    return {
+        "ok": True,
+        "count": len(rows),
+        "results": rows,
+        "hint": "证据池已有 %d 条。需要全文用 open_clause(eid)；证据够了就停止调用工具。" % len(state["evidence"]),
+    }
+
+
+def open_clause(state: AgentState, eid: str | None = None,
+                clause_no: int | None = None, company: str | None = None) -> dict[str, Any]:
+    if eid:
+        key = str(eid).strip().strip("[]")
+        for ev in state["evidence"].values():
+            if ev.eid == key:
+                return {"ok": True, "eid": ev.eid, "label": ev.label,
+                        "company": ev.company, "doc_type": ev.doc_type_label,
+                        "version": ev.version, "text": ev.text}
+        return {"ok": False, "error": f"证据池里没有 {key}"}
+
+    if clause_no is None:
+        return {"ok": False, "error": "需要 eid 或 clause_no"}
+
+    flt = _merge_filters(state, company=company, doc_type=None)
+    result = get_retriever().search(f"第{clause_no}条", flt=flt, top_k=5)
+    hits = [h for h in result.hits
+            if result.chunks[h.chunk_id]["metadata"]["clause_no"] == clause_no]
+    if not hits:
+        return {"ok": False, "error": f"没找到第 {clause_no} 条"}
+
+    meta = result.chunks[hits[0].chunk_id]["metadata"]
+    evidence = add_evidence(
+        state, clause_id=meta["clause_id"],
+        text=result.full_text[hits[0].chunk_id],
+        company=meta["company"], doc_type_label=meta["doc_type_label"],
+        version=meta["version"], label=meta["label"], clause_no=meta["clause_no"],
+        pages=meta["pages"], rects=meta["rects"], score=hits[0].score,
+    )
+    return {"ok": True, "eid": evidence.eid, "label": evidence.label,
+            "company": evidence.company, "doc_type": evidence.doc_type_label,
+            "version": evidence.version, "text": evidence.text}
+
+
+def list_documents(state: AgentState, company: str | None = None) -> dict[str, Any]:
+    seen: set[tuple] = set()
+    rows: list[dict] = []
+    for chunk in get_retriever().chunks:
+        meta = chunk["metadata"]
+        key = (meta["company"], meta["doc_type_label"], meta["version"])
+        if key in seen:
+            continue
+        if company and meta["company"] != company:
+            continue
+        seen.add(key)
+        rows.append({"company": meta["company"], "doc_type": meta["doc_type_label"],
+                     "version": meta["version"]})
+    rows.sort(key=lambda r: (r["company"], r["doc_type"], r["version"]))
+    return {"ok": True, "count": len(rows), "documents": rows[:80]}
+
+
+_DISPATCH = {
+    "search_docs": search_docs,
+    "open_clause": open_clause,
+    "list_documents": list_documents,
+}
+
+
+def dispatch(state: AgentState, name: str, args: dict) -> dict[str, Any]:
+    """工具调度。任何异常都转成 ok=False 的 observation，让模型自己决定下一步。"""
+    fn = _DISPATCH.get(name)
+    if fn is None:
+        return {"ok": False, "error": f"未知工具 {name}"}
+    try:
+        return fn(state, **(args or {}))
+    except Exception as exc:  # noqa: BLE001 - 工具失败不该炸掉整个 agent
+        logger.warning("工具 %s 执行失败: %s", name, exc)
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}

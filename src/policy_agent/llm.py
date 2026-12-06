@@ -34,6 +34,30 @@ class ChatModel:
 
     # ---------------- 对外 ----------------
 
+    def chat(self, messages: list[dict], tools: list[dict] | None = None,
+             tool_choice: str = "auto", **kwargs):
+        """返回原始 message 对象（带 tool_calls），给 agent 循环用。
+
+        complete() 只吐文本，工具调用需要拿到 tool_calls 的结构，所以单独开一个方法。
+        """
+        params: dict = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": kwargs.pop("temperature", self.temperature),
+            **kwargs,
+        }
+        if tools:
+            params["tools"] = tools
+            params["tool_choice"] = tool_choice
+
+        resp = self._client.chat.completions.create(**params)
+        if resp.usage:
+            self.last_usage = {
+                "prompt": resp.usage.prompt_tokens,
+                "completion": resp.usage.completion_tokens,
+            }
+        return resp.choices[0].message
+
     def complete(self, prompt: str | list[dict], system: str | None = None,
                  json_mode: bool = False, **kwargs) -> str:
         """一次性补全，返回纯文本。"""

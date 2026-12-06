@@ -15,7 +15,7 @@
 | Phase 1 · 解析（PDF → bbox 文档树） | ✅ 5002 条条款，仅 3 处原文跳号 |
 | Phase 1.5 · 检索单元（文档树 → Document） | ✅ 5002 条款 → 5090 单元，自检 0 问题 |
 | Phase 2 · 索引与检索 | 🟡 精确 / BM25 / RRF / 编排完成；稠密向量已入库 5090 条，search 待实现 |
-| Phase 3 · Agent 循环 | ⏳ |
+| Phase 3 · Agent 循环 | ✅ LangGraph 工作流 + 手写 ReAct 内核，74 个测试 |
 | Phase 4 · 服务与前端 | ⏳ |
 
 ---
@@ -114,6 +114,42 @@ embedding 前的文本带上下文前缀（中位 41 字）：
 
 ---
 
+## Agent 工作流（Phase 3）
+
+```
+START → parse_query → agent ─┬─► generate → verify ─┬─► END（通过）
+                              │                      ├─► repair ─► generate（最多 1 次）
+                              └─► refuse             ├─► warn ─► END（带警告）
+                                                     └─► refuse ─► END
+```
+
+**外层用 LangGraph**（步骤可追踪、可断点、可流式），**内层 ReAct 循环手写**
+（预算、工具去重、证据池都要插手，封进 `create_react_agent` 就讲不出来了）。
+
+### 状态设计
+
+区分 `evidence`（查到过什么）和 `citations`（实际用了什么）。模型只能引用证据池里的
+`[E1]` 编号，校验时按编号回查原文——这样"引用是否支撑结论"才能程序化验证，
+而不是让模型自己声称"我引用了"。
+
+### 三种结局
+
+| 状态 | 触发条件 |
+|---|---|
+| `answered` | 校验通过 |
+| `answered_with_warnings` | 修补一次仍未过，但已有引用 → 返回结论 + 列出未核准处 |
+| `refused` | 没有证据，或修补后连引用都拿不出来 |
+
+### 实测
+
+```
+python scripts/ask.py "宝色股份对外担保须经股东大会审议的情形有哪些"
+→ answered｜40.2s｜3 步｜7 次工具｜18 条证据｜9 条引用
+```
+
+答案除了列出 8 类情形，还主动指出 2021 版制度与 2025 版章程在"总额口径"和
+"2/3 表决对应条款"上不一致。
+
 ## 环境
 
 用 conda 环境 `langchain`（Python 3.11.18），依赖已齐：
@@ -150,8 +186,13 @@ Agent/
 │  │  ├─ fuse.py           RRF 融合
 │  │  ├─ search.py         编排：三路召回 → RRF → 重排 → 父块回填
 │  │  └─ milvus_store.py   ⬜ 由你实现（契约与要点已写在文件头）
-│  ├─ agent/               手写 Agent 循环与工具（待实现）
-│  ├─ verify/              引用回查、冲突检测（待实现）
+│  ├─ agent/               工作流与工具
+│  │  ├─ state.py          Evidence / Citation / AgentState
+│  │  ├─ tools.py          search_docs / open_clause / list_documents
+│  │  ├─ nodes.py          解析、生成、校验、修补、警告、拒答
+│  │  ├─ prompts.py        三个 prompt
+│  │  └─ graph.py          LangGraph 组图 + 手写 ReAct 循环
+│  ├─ verify/              跨文档冲突检测（待实现）
 │  └─ api/                 FastAPI + SSE（待实现）
 ├─ scripts/
 │  ├─ collect_corpus.py    采集语料
@@ -159,6 +200,7 @@ Agent/
 │  ├─ build_chunks.py      切割 + 自检 → chunks.jsonl
 │  ├─ build_index.py       写入 Milvus（5090 条，约 3 分钟）
 │  ├─ check_models.py      三个模型的连通性自检
+│  ├─ ask.py               问一个问题，走完整条工作流
 │  └─ search_demo.py       检索演示（精确 + BM25）
 ├─ corpus/{raw,parsed}/    PDF 与结构化 JSON（不入 git）
 ├─ corpus/chunks.jsonl     检索单元（不入 git）
