@@ -27,5 +27,8 @@ eval/results/
 .DS_Store
 Thumbs.db
 
+# ---- 本地资料（不随仓库发布）----
+项目详解与面试问答.md
+
 # ---- 工具产物 ----
 .dsh-vision-router/

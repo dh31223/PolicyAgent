@@ -42,13 +42,13 @@
 ## 快速开始
 
 ```bash
-conda activate langchain           # Python 3.11
-export PYTHONPATH=src
+conda activate langchain          # Python 3.11
+export PYTHONPATH=src             # Windows PowerShell: $env:PYTHONPATH='src'
 
-python scripts/collect_corpus.py   # 采集 57 份 PDF（约 4 分钟，受限速约束）
-python scripts/parse_corpus.py     # PDF → 文档树
-python scripts/build_chunks.py     # 文档树 → 检索单元
-python scripts/build_index.py      # 写入 Milvus（约 3 分钟）
+python scripts/collect_corpus.py  # 采集 57 份 PDF（约 4 分钟，受 0.8s 限速约束）
+python scripts/parse_corpus.py    # PDF → 文档树
+python scripts/build_chunks.py    # 文档树 → 检索单元
+python scripts/build_index.py     # 写入 Milvus（约 3 分钟）
 
 python scripts/ask.py "对外担保的审批权限是多少"
 uvicorn policy_agent.api.app:app --port 8100   # 浏览器打开 http://127.0.0.1:8100
